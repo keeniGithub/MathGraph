@@ -24,7 +24,7 @@ int main() {
     myapp.setIcon(icon);
 
     // FUNCTION ⬇⬇⬇
-    DEFINE_FUNC(pow(x * 0.5, 2));
+    DEFINE_FUNC(sin(x * 0.1) * 20.0);
 
     const double x_scale = 3.0;
     const double y_scale = 3.0;
@@ -57,22 +57,18 @@ int main() {
         return min(max(value, low), high);
     };
 
-    auto draw_filled_rect = [&](int x, int y, int w, int h) {
-        SDL_FRect area = {
-            static_cast<float>(x),
-            static_cast<float>(y),
-            static_cast<float>(w),
-            static_cast<float>(h)
-        };
-        SDL_RenderFillRect(myapp.Render, &area);
+    rect drawRect(myapp, 0, 0, 0, 0);
+    auto draw_filled_rect = [&](int x, int y, int w, int h, int r, int g, int b) {
+        drawRect.setRect(x, y, w, h);
+        drawRect.fill(r, g, b);
     };
 
-    auto draw_thick_line = [&](float x1, float y1, float x2, float y2, int thickness) {
+    auto draw_thick_line = [&](float x1, float y1, float x2, float y2, int thickness, int r, int g, int b) {
         if (fabs(y1 - y2) < 0.001f) {
             int x = static_cast<int>(floor(min(x1, x2)));
             int y = static_cast<int>(round(y1)) - thickness / 2;
             int w = static_cast<int>(ceil(fabs(x2 - x1))) + 1;
-            draw_filled_rect(x, y, w, thickness);
+            draw_filled_rect(x, y, w, thickness, r, g, b);
             return;
         }
 
@@ -80,10 +76,11 @@ int main() {
             int x = static_cast<int>(round(x1)) - thickness / 2;
             int y = static_cast<int>(floor(min(y1, y2)));
             int h = static_cast<int>(ceil(fabs(y2 - y1))) + 1;
-            draw_filled_rect(x, y, thickness, h);
+            draw_filled_rect(x, y, thickness, h, r, g, b);
             return;
         }
 
+        SDL_SetRenderDrawColor(myapp.Render, r, g, b, 255);
         int radius = max(0, thickness / 2);
         for (int offset = -radius; offset <= radius; ++offset) {
             SDL_RenderLine(myapp.Render, x1, y1 + static_cast<float>(offset),
@@ -136,13 +133,12 @@ int main() {
         int x_tick_pixels = max(1, static_cast<int>(round(tick_math_step * x_scale)));
         int y_tick_pixels = max(1, static_cast<int>(round(tick_math_step * y_scale)));
 
-        SDL_SetRenderDrawColor(myapp.Render, 255, 255, 255, 255);
         draw_thick_line(0.0f, static_cast<float>(center_y),
                         static_cast<float>(window_width), static_cast<float>(center_y),
-                        axis_thickness);
+                        axis_thickness, 255, 255, 255);
         draw_thick_line(static_cast<float>(center_x), 0.0f,
                         static_cast<float>(center_x), static_cast<float>(window_height),
-                        axis_thickness);
+                        axis_thickness, 255, 255, 255);
 
         int max_positive_x_tick = (window_width - 1 - center_x) / x_tick_pixels;
         int max_negative_x_tick = center_x / x_tick_pixels;
@@ -150,7 +146,7 @@ int main() {
             int x = center_x + tick * x_tick_pixels;
             draw_thick_line(static_cast<float>(x), static_cast<float>(center_y - tick_size),
                             static_cast<float>(x), static_cast<float>(center_y + tick_size),
-                            axis_thickness);
+                            axis_thickness, 255, 255, 255);
 
             if (tick != 0) {
                 double value = tick * tick_math_step;
@@ -164,7 +160,7 @@ int main() {
             int y = center_y - tick * y_tick_pixels;
             draw_thick_line(static_cast<float>(center_x - tick_size), static_cast<float>(y),
                             static_cast<float>(center_x + tick_size), static_cast<float>(y),
-                            axis_thickness);
+                            axis_thickness, 255, 255, 255);
 
             if (tick != 0) {
                 double value = tick * tick_math_step;
@@ -173,7 +169,6 @@ int main() {
             }
         }
 
-        SDL_SetRenderDrawColor(myapp.Render, 0, 255, 0, 255);
         for (int i = 0; i < window_width; ++i) {
             double min_screen_y = numeric_limits<double>::infinity();
             double max_screen_y = -numeric_limits<double>::infinity();
@@ -208,7 +203,7 @@ int main() {
                                      0, window_height - 1);
             int w = min(curve_thickness, window_width - x);
             int h = max(curve_thickness, y2 - y1 + 1);
-            draw_filled_rect(x, y1, w, h);
+            draw_filled_rect(x, y1, w, h, 0, 255, 0);
         }
     };
 
@@ -256,14 +251,10 @@ int main() {
             tooltip.setRect(tooltip_x, tooltip_y, tooltip_width, tooltip_height);
             tooltip.fill(255, 255, 255);
 
-            SDL_FRect border = {
-                static_cast<float>(tooltip_x),
-                static_cast<float>(tooltip_y),
-                static_cast<float>(tooltip_width),
-                static_cast<float>(tooltip_height)
-            };
-            SDL_SetRenderDrawColor(myapp.Render, 0, 0, 0, 255);
-            SDL_RenderRect(myapp.Render, &border);
+            draw_filled_rect(tooltip_x, tooltip_y, tooltip_width, 1, 0, 0, 0);
+            draw_filled_rect(tooltip_x, tooltip_y + tooltip_height - 1, tooltip_width, 1, 0, 0, 0);
+            draw_filled_rect(tooltip_x, tooltip_y, 1, tooltip_height, 0, 0, 0);
+            draw_filled_rect(tooltip_x + tooltip_width - 1, tooltip_y, 1, tooltip_height, 0, 0, 0);
 
             tooltipText.setText(coords);
             tooltipTextRect.setRect(tooltip_x + tooltip_padding_x, tooltip_y + tooltip_padding_y,

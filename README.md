@@ -9,3 +9,5 @@
 // FUNCTION ⬇⬇⬇
 DEFINE_FUNC(pow(x * 0.5, 2));
 ```
+
+Замените ее на свою
