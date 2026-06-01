@@ -35,6 +35,10 @@ class app {
             function<void(int, int)> func;
         };
 
+        struct textInputBindStruct {
+            function<void(string)> func;
+        };
+
         struct colorStruct {
             Uint8 r = 0;
             Uint8 g = 0;
@@ -74,6 +78,7 @@ class app {
         vector<keyBindStruct> keyUpBindings;
         vector<mouseBindStruct> mouseBindings;
         vector<mouseMotionBindStruct> mouseMotionBindings;
+        vector<textInputBindStruct> textInputBindings;
         colorStruct color;
         windowStruct window;
         string font = string(buffer) + "\\include\\InSDL\\font.ttf"; // default font for text rendering
@@ -184,6 +189,19 @@ class app {
         }
 
         /**
+         * @brief Binds a function to key press without a release handler
+         *
+         * @tparam Func Type of the press function
+         * @param key Key code (SDL_Scancode)
+         * @param func Function called on press
+         */
+        template<typename Func>
+        void bindKey(SDL_Scancode key, Func func) {
+            keyBindings.push_back({ key, func });
+            keyUpBindings.push_back({ key, [](){} });
+        }
+
+        /**
          * @brief Binds a function to mouse button press
          * 
          * @tparam Func Type of the function
@@ -204,6 +222,17 @@ class app {
         template<typename Func>
         void bindMouseMotion(Func func) {
             mouseMotionBindings.push_back({ func });
+        }
+
+        /**
+         * @brief Binds a function to text input events
+         *
+         * @tparam Func Type of the function
+         * @param func Function with text entered by the user
+         */
+        template<typename Func>
+        void bindTextInput(Func func) {
+            textInputBindings.push_back({ func });
         }
 
         /**

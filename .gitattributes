@@ -1,0 +1,6 @@
+*.c linguist-vendored
+*.h linguist-vendored
+
+include/SDL3/** linguist-vendored
+include/SDL3_image/** linguist-vendored
+include/SDL3_ttf/** linguist-vendored

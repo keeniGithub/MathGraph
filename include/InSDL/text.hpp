@@ -68,6 +68,7 @@ class text {
 
             data.surface = TTF_RenderText_Solid(data.font, newText.c_str(), newText.length(), data.color);
             data.texture = SDL_CreateTextureFromSurface(Render, data.surface);
+            data.text = newText;
         }
         
         /**

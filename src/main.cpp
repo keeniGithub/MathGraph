@@ -1,17 +1,29 @@
-#include <iostream>
-#include <cmath>
 #include <algorithm>
+#include <cctype>
+#include <cmath>
 #include <iomanip>
+#include <iostream>
 #include <limits>
 #include <sstream>
 #include <string>
+#include <expression_parser.hpp>
 #include <InSDL.hpp>
 
-#define DEFINE_FUNC(expr) \
-    auto function = [](double x) { return expr; }; \
-    string func_name = "y = " #expr;
-
 using namespace std;
+
+static string trim_copy(const string& value) {
+    size_t start = 0;
+    while (start < value.size() && isspace(static_cast<unsigned char>(value[start]))) {
+        ++start;
+    }
+
+    size_t end = value.size();
+    while (end > start && isspace(static_cast<unsigned char>(value[end - 1]))) {
+        --end;
+    }
+
+    return value.substr(start, end - start);
+}
 
 int main() {
     app myapp;
@@ -23,8 +35,12 @@ int main() {
     texture icon(myapp.Render, "icon.ico");
     myapp.setIcon(icon);
 
-    // FUNCTION ⬇⬇⬇
-    DEFINE_FUNC(sin(x * 0.1) * 20.0);
+    string accepted_expression = "sin(x * 0.1) * 20.0";
+    string input_buffer = accepted_expression;
+    auto function_root = ExpressionParser(accepted_expression).parse();
+    bool input_active = false;
+    bool input_error = false;
+    const string error_message = "Invalid input";
 
     const double x_scale = 3.0;
     const double y_scale = 3.0;
@@ -35,8 +51,12 @@ int main() {
     const int label_char_width = 10;
     const int label_height = 18;
     const int label_gap = 6;
-    const int title_char_width = 12;
-    const int title_height = 28;
+    const int input_char_width = 10;
+    const int input_height = 34;
+    const int input_padding_x = 10;
+    const int input_padding_y = 7;
+    const int button_width = 58;
+    const int button_height = 34;
     const int tooltip_char_width = 10;
     const int tooltip_height = 28;
     const int tooltip_padding_x = 10;
@@ -57,10 +77,21 @@ int main() {
         return min(max(value, low), high);
     };
 
+    auto eval_function = [&](double x) {
+        return function_root->eval(x);
+    };
+
     rect drawRect(myapp, 0, 0, 0, 0);
     auto draw_filled_rect = [&](int x, int y, int w, int h, int r, int g, int b) {
         drawRect.setRect(x, y, w, h);
         drawRect.fill(r, g, b);
+    };
+
+    auto draw_rect_outline = [&](int x, int y, int w, int h, int r, int g, int b) {
+        draw_filled_rect(x, y, w, 1, r, g, b);
+        draw_filled_rect(x, y + h - 1, w, 1, r, g, b);
+        draw_filled_rect(x, y, 1, h, r, g, b);
+        draw_filled_rect(x + w - 1, y, 1, h, r, g, b);
     };
 
     auto draw_thick_line = [&](float x1, float y1, float x2, float y2, int thickness, int r, int g, int b) {
@@ -88,9 +119,35 @@ int main() {
         }
     };
 
-    int text_width = static_cast<int>(func_name.length()) * title_char_width;
-    rect func(myapp, 8, 8, text_width, title_height);
-    text funcText(myapp.Render, func_name.c_str(), myapp.font);
+    auto apply_function = [&]() {
+        string expression = trim_copy(input_buffer);
+        if (expression.empty()) {
+            input_error = true;
+            return;
+        }
+
+        try {
+            auto parsed = ExpressionParser(expression).parse();
+            parsed->eval(0.0);
+            function_root = parsed;
+            accepted_expression = expression;
+            input_buffer = expression;
+            input_error = false;
+            input_active = false;
+            SDL_StopTextInput(myapp.Window);
+        } catch (...) {
+            input_error = true;
+        }
+    };
+
+    rect inputBox(myapp, 8, 8, 0, input_height);
+    rect inputTextRect(myapp, 0, 0, 0, 0);
+    rect redrawButton(myapp, 0, 8, button_width, button_height);
+    rect buttonTextRect(myapp, 0, 0, 0, 0);
+    rect errorTextRect(myapp, 8, 46, 0, 20);
+    text inputText(myapp.Render, " ", myapp.font);
+    text buttonText(myapp.Render, "OK", myapp.font, 0, 0, 0);
+    text errorText(myapp.Render, error_message, myapp.font, 255, 70, 70);
 
     rect labelRect(myapp, 0, 0, 0, 0);
     text labelText(myapp.Render, "0", myapp.font);
@@ -98,6 +155,47 @@ int main() {
     rect tooltip(myapp, 0, 0, 0, 0);
     rect tooltipTextRect(myapp, 0, 0, 0, 0);
     text tooltipText(myapp.Render, " ", myapp.font, 0, 0, 0);
+
+    myapp.bindMouseButton(SDL_BUTTON_LEFT, [&]() {
+        if (inputBox.onHover()) {
+            input_active = true;
+            input_error = false;
+            input_buffer.clear();
+            SDL_StartTextInput(myapp.Window);
+        } else if (redrawButton.onHover()) {
+            apply_function();
+        }
+    });
+
+    myapp.bindTextInput([&](string entered) {
+        if (input_active) {
+            input_buffer += entered;
+            input_error = false;
+        }
+    });
+
+    myapp.bindKey(SDL_SCANCODE_RETURN, [&]() {
+        if (input_active) {
+            apply_function();
+        }
+    });
+    myapp.bindKey(SDL_SCANCODE_KP_ENTER, [&]() {
+        if (input_active) {
+            apply_function();
+        }
+    });
+    myapp.bindKey(SDL_SCANCODE_BACKSPACE, [&]() {
+        if (input_active && !input_buffer.empty()) {
+            input_buffer.pop_back();
+            input_error = false;
+        }
+    });
+    myapp.bindKey(SDL_SCANCODE_ESCAPE, [&]() {
+        input_active = false;
+        input_error = false;
+        input_buffer = accepted_expression;
+        SDL_StopTextInput(myapp.Window);
+    });
 
     auto draw_axis_label = [&](const string& label, int x, int y, bool vertical = false) {
         int w = max(label_char_width, static_cast<int>(label.length()) * label_char_width);
@@ -141,7 +239,7 @@ int main() {
                 double part = static_cast<double>(sample) / samples_per_pixel;
                 double pixel_x = static_cast<double>(i - center_x) + part;
                 double math_x = pixel_x / x_scale;
-                double math_y = function(math_x);
+                double math_y = eval_function(math_x);
 
                 if (!isfinite(math_y)) {
                     continue;
@@ -207,6 +305,52 @@ int main() {
         }
     };
 
+    auto draw_input = [&]() {
+        const int preferred_input_width = 260;
+        int available_input_width = max(120, window_width - button_width - 30);
+        int input_width = min(preferred_input_width, available_input_width);
+        int button_x = 8 + input_width + 8;
+
+        inputBox.setRect(8, 8, input_width, input_height);
+        redrawButton.setRect(button_x, 8, button_width, button_height);
+
+        inputBox.fill(input_active ? 36 : 18, input_active ? 46 : 26, input_active ? 58 : 34);
+        draw_rect_outline(8, 8, input_width, input_height,
+                          input_error ? 255 : 130,
+                          input_error ? 70 : 160,
+                          input_error ? 70 : 190);
+
+        redrawButton.fill(235, 235, 235);
+        draw_rect_outline(button_x, 8, button_width, button_height, 35, 35, 35);
+
+        string visible_input = "y = " + (input_active ? input_buffer : accepted_expression);
+        if (input_active) {
+            visible_input += "_";
+        }
+
+        int max_chars = max(1, (input_width - input_padding_x * 2) / input_char_width);
+        if (static_cast<int>(visible_input.size()) > max_chars) {
+            visible_input = visible_input.substr(visible_input.size() - max_chars + 2);
+            visible_input = ".." + visible_input;
+        }
+
+        inputText.setText(visible_input.empty() ? " " : visible_input);
+        int visible_text_width = max(input_char_width, static_cast<int>(visible_input.size()) * input_char_width);
+        inputTextRect.setRect(8 + input_padding_x, 8 + input_padding_y,
+                              min(visible_text_width, input_width - input_padding_x * 2),
+                              input_height - input_padding_y * 2);
+        inputTextRect.fillText(&inputText);
+
+        buttonTextRect.setRect(button_x + 14, 8 + 7, button_width - 28, button_height - 14);
+        buttonTextRect.fillText(&buttonText);
+
+        if (input_error) {
+            int error_width = static_cast<int>(error_message.length()) * input_char_width;
+            errorTextRect.setRect(8, 48, error_width, 20);
+            errorTextRect.fillText(&errorText);
+        }
+    };
+
     while (!myapp.quit) {
         handleEvent(myapp);
         SDL_GetWindowSize(myapp.Window, &window_width, &window_height);
@@ -214,7 +358,7 @@ int main() {
         myapp.fill(0, 0, 0);
 
         draw_graph();
-        func.fillText(&funcText);
+        draw_input();
 
         float mouseX, mouseY;
         SDL_GetMouseState(&mouseX, &mouseY);
@@ -231,7 +375,7 @@ int main() {
 
         if (mouse_inside) {
             math_x = static_cast<double>(pixel_x - center_x) / x_scale;
-            math_y = function(math_x);
+            math_y = eval_function(math_x);
 
             if (isfinite(math_y)) {
                 double curve_screen_y = center_y - math_y * y_scale;
@@ -250,11 +394,7 @@ int main() {
 
             tooltip.setRect(tooltip_x, tooltip_y, tooltip_width, tooltip_height);
             tooltip.fill(255, 255, 255);
-
-            draw_filled_rect(tooltip_x, tooltip_y, tooltip_width, 1, 0, 0, 0);
-            draw_filled_rect(tooltip_x, tooltip_y + tooltip_height - 1, tooltip_width, 1, 0, 0, 0);
-            draw_filled_rect(tooltip_x, tooltip_y, 1, tooltip_height, 0, 0, 0);
-            draw_filled_rect(tooltip_x + tooltip_width - 1, tooltip_y, 1, tooltip_height, 0, 0, 0);
+            draw_rect_outline(tooltip_x, tooltip_y, tooltip_width, tooltip_height, 0, 0, 0);
 
             tooltipText.setText(coords);
             tooltipTextRect.setRect(tooltip_x + tooltip_padding_x, tooltip_y + tooltip_padding_y,
@@ -266,6 +406,7 @@ int main() {
         myapp.update();
     }
 
+    SDL_StopTextInput(myapp.Window);
     myapp.exit();
     return 0;
 }

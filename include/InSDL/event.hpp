@@ -68,6 +68,11 @@ void handleEvent(app& app) {
                 binding.func(x, y);
             }
         }
+        else if (event.type == SDL_EVENT_TEXT_INPUT) {
+            for (const auto& binding : app.textInputBindings) {
+                binding.func(event.text.text);
+            }
+        }
     }
 }
 
