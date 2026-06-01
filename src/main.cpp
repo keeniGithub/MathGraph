@@ -133,42 +133,6 @@ int main() {
         int x_tick_pixels = max(1, static_cast<int>(round(tick_math_step * x_scale)));
         int y_tick_pixels = max(1, static_cast<int>(round(tick_math_step * y_scale)));
 
-        draw_thick_line(0.0f, static_cast<float>(center_y),
-                        static_cast<float>(window_width), static_cast<float>(center_y),
-                        axis_thickness, 255, 255, 255);
-        draw_thick_line(static_cast<float>(center_x), 0.0f,
-                        static_cast<float>(center_x), static_cast<float>(window_height),
-                        axis_thickness, 255, 255, 255);
-
-        int max_positive_x_tick = (window_width - 1 - center_x) / x_tick_pixels;
-        int max_negative_x_tick = center_x / x_tick_pixels;
-        for (int tick = -max_negative_x_tick; tick <= max_positive_x_tick; ++tick) {
-            int x = center_x + tick * x_tick_pixels;
-            draw_thick_line(static_cast<float>(x), static_cast<float>(center_y - tick_size),
-                            static_cast<float>(x), static_cast<float>(center_y + tick_size),
-                            axis_thickness, 255, 255, 255);
-
-            if (tick != 0) {
-                double value = tick * tick_math_step;
-                draw_axis_label(format_axis_value(value), x, center_y + tick_size + label_gap, true);
-            }
-        }
-
-        int max_positive_y_tick = center_y / y_tick_pixels;
-        int max_negative_y_tick = (window_height - 1 - center_y) / y_tick_pixels;
-        for (int tick = -max_negative_y_tick; tick <= max_positive_y_tick; ++tick) {
-            int y = center_y - tick * y_tick_pixels;
-            draw_thick_line(static_cast<float>(center_x - tick_size), static_cast<float>(y),
-                            static_cast<float>(center_x + tick_size), static_cast<float>(y),
-                            axis_thickness, 255, 255, 255);
-
-            if (tick != 0) {
-                double value = tick * tick_math_step;
-                draw_axis_label(format_axis_value(value), center_x + tick_size + label_gap,
-                                y - label_height / 2);
-            }
-        }
-
         for (int i = 0; i < window_width; ++i) {
             double min_screen_y = numeric_limits<double>::infinity();
             double max_screen_y = -numeric_limits<double>::infinity();
@@ -204,6 +168,42 @@ int main() {
             int w = min(curve_thickness, window_width - x);
             int h = max(curve_thickness, y2 - y1 + 1);
             draw_filled_rect(x, y1, w, h, 0, 255, 0);
+        }
+
+        draw_thick_line(0.0f, static_cast<float>(center_y),
+                        static_cast<float>(window_width), static_cast<float>(center_y),
+                        axis_thickness, 255, 255, 255);
+        draw_thick_line(static_cast<float>(center_x), 0.0f,
+                        static_cast<float>(center_x), static_cast<float>(window_height),
+                        axis_thickness, 255, 255, 255);
+
+        int max_positive_x_tick = (window_width - 1 - center_x) / x_tick_pixels;
+        int max_negative_x_tick = center_x / x_tick_pixels;
+        for (int tick = -max_negative_x_tick; tick <= max_positive_x_tick; ++tick) {
+            int x = center_x + tick * x_tick_pixels;
+            draw_thick_line(static_cast<float>(x), static_cast<float>(center_y - tick_size),
+                            static_cast<float>(x), static_cast<float>(center_y + tick_size),
+                            axis_thickness, 255, 255, 255);
+
+            if (tick != 0) {
+                double value = tick * tick_math_step;
+                draw_axis_label(format_axis_value(value), x, center_y + tick_size + label_gap, true);
+            }
+        }
+
+        int max_positive_y_tick = center_y / y_tick_pixels;
+        int max_negative_y_tick = (window_height - 1 - center_y) / y_tick_pixels;
+        for (int tick = -max_negative_y_tick; tick <= max_positive_y_tick; ++tick) {
+            int y = center_y - tick * y_tick_pixels;
+            draw_thick_line(static_cast<float>(center_x - tick_size), static_cast<float>(y),
+                            static_cast<float>(center_x + tick_size), static_cast<float>(y),
+                            axis_thickness, 255, 255, 255);
+
+            if (tick != 0) {
+                double value = tick * tick_math_step;
+                draw_axis_label(format_axis_value(value), center_x + tick_size + label_gap,
+                                y - label_height / 2);
+            }
         }
     };
 
